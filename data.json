@@ -113,6 +113,13 @@
     },
     {
       "disbandedRank": 1,
+      "name": "yeah",
+      "leader": "session_mcpe",
+      "category": "surv1",
+      "disbanded": true
+    },
+    {
+      "disbandedRank": 2,
       "name": "interpol",
       "leader": "roxtarovv",
       "category": "surv1",
