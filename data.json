@@ -80,6 +80,48 @@
       "name": "Svoboda",
       "leader": "Kamus5052",
       "disbanded": false
+    },
+    {
+      "rank": 2,
+      "name": "Topsword",
+      "leader": "Ferty1ll",
+      "disbanded": false
+    },
+    {
+      "rank": 3,
+      "name": "prince",
+      "leader": "roxtarovv",
+      "disbanded": false
+    },
+    {
+      "rank": 4,
+      "name": "OnlyFans",
+      "leader": "Far145",
+      "disbanded": false
+    },
+    {
+      "rank": 5,
+      "name": "keonsx",
+      "leader": "keon",
+      "disbanded": false
+    },
+    {
+      "rank": 6,
+      "name": "kikido",
+      "leader": "uyrhott_",
+      "disbanded": false
+    },
+    {
+      "rank": 7,
+      "name": "yeah",
+      "leader": "stefanwt",
+      "disbanded": false
+    },
+    {
+      "disbandedRank": 1,
+      "name": "interpol",
+      "leader": "roxtarovv",
+      "disbanded": true
     }
   ],
   "admins": [
