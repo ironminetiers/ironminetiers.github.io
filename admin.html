@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Админ-панель тир-листа Minecraft-сервера IronMine (ironmine.fun).">
+<meta name="theme-color" content="#10B981">
+<title>IronMine Tierlist — Админ-панель</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&display=swap');
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Montserrat', sans-serif;
+    background: radial-gradient(circle at 50% 0%, #0d3b2b 0%, #071913 48%, #040d0a 100%);
+    color: #ecfdf5;
+    min-height: 100vh;
+    padding: 28px 18px 70px;
+    overflow-x: hidden;
+  }
+
+  .container { max-width: 1080px; margin: 0 auto; }
+
+  .header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 22px; }
+  .title-wrap h1 { font-size: 24px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; background: linear-gradient(90deg, #ffffff 0%, #6ee7b7 50%, #22C55E 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .subtitle { font-size: 12px; color: #6ee7b7; margin-top: 4px; font-weight: 600; }
+  .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+  .status-pill { display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px; border-radius: 999px; font-size: 12px; font-weight: 700; background: rgba(11, 34, 25, 0.85); border: 1px solid rgba(16, 185, 129, 0.35); color: #a7f3d0; }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #64748b; }
+  .status-pill.connected .status-dot { background: #22C55E; box-shadow: 0 0 8px rgba(34, 197, 94, 0.85); }
+  .status-pill.connected { border-color: rgba(34, 197, 94, 0.5); color: #dcfce7; }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 9px 16px; border-radius: 10px; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; border: 1px solid rgba(16, 185, 129, 0.38); background: rgba(11, 34, 25, 0.8); color: #d1fae5; text-decoration: none; transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease; }
+  .btn:hover:not(:disabled) { transform: translateY(-1px) scale(1.03); background: rgba(16, 185, 129, 0.35); border-color: #6ee7b7; color: #ffffff; box-shadow: 0 0 16px rgba(16, 185, 129, 0.4); }
+  .btn:active:not(:disabled) { transform: scale(0.96); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-primary { background: linear-gradient(135deg, #10B981 0%, #16A34A 100%); border-color: #a7f3d0; color: #ffffff; box-shadow: 0 0 18px rgba(16, 185, 129, 0.45); }
+  .btn-primary:hover:not(:disabled) { background: linear-gradient(135deg, #22C55E 0%, #10B981 100%); box-shadow: 0 0 24px rgba(34, 197, 94, 0.65); }
+  .btn-success { background: linear-gradient(135deg, #16A34A 0%, #15803d 100%); border-color: #86efac; color: #ffffff; box-shadow: 0 0 18px rgba(22, 163, 74, 0.45); }
+  .btn-success:hover:not(:disabled) { background: linear-gradient(135deg, #22C55E 0%, #16A34A 100%); box-shadow: 0 0 24px rgba(34, 197, 94, 0.65); }
+  .btn-danger { background: rgba(225, 29, 72, 0.25); border-color: rgba(251, 113, 133, 0.45); color: #fecdd3; }
+  .btn-danger:hover:not(:disabled) { background: rgba(225, 29, 72, 0.55); border-color: #fb7185; color: #ffffff; }
+  .btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 8px; }
+
+  .card { background: rgba(10, 29, 22, 0.76); backdrop-filter: blur(12px); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 16px; padding: 18px 20px; margin-bottom: 18px; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.38); }
+  .card-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .card-title { font-size: 15px; font-weight: 800; color: #ffffff; }
+  .toggle-link { background: none; border: none; color: #6ee7b7; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; text-decoration: underline; }
+
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; align-items: end; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #6ee7b7; }
+  .input, .select { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(16, 185, 129, 0.38); background: rgba(6, 20, 15, 0.88); color: #ffffff; font-family: inherit; font-size: 13px; font-weight: 600; outline: none; }
+  textarea.input { min-height: 82px; resize: vertical; line-height: 1.45; }
+  .input:focus, .select:focus { border-color: #22C55E; box-shadow: 0 0 12px rgba(16, 185, 129, 0.28); }
+  .token-wrap { position: relative; display: flex; align-items: center; }
+  .token-wrap .input { padding-right: 42px; }
+  .eye-btn { position: absolute; right: 8px; background: none; border: none; color: #6ee7b7; cursor: pointer; font-size: 14px; padding: 4px 6px; }
+  .help-note { margin-top: 10px; font-size: 11.5px; line-height: 1.5; color: #cbd5e1; background: rgba(16, 48, 35, 0.45); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 10px; padding: 9px 12px; }
+  .help-note code { background: rgba(6, 20, 15, 0.85); padding: 2px 6px; border-radius: 5px; color: #6ee7b7; font-size: 11px; }
+
+  .save-bar { position: sticky; top: 12px; z-index: 15; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; background: rgba(9, 28, 21, 0.94); backdrop-filter: blur(14px); border: 1px solid rgba(16, 185, 129, 0.45); border-radius: 14px; padding: 12px 16px; margin-bottom: 18px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); }
+  .save-bar-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .changes-badge { padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; background: rgba(100, 116, 139, 0.25); color: #cbd5e1; }
+  .changes-badge.dirty { background: rgba(245, 158, 11, 0.22); border: 1px solid rgba(251, 191, 36, 0.5); color: #fde68a; }
+  .save-bar-right { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tab-btn { background: rgba(11, 34, 25, 0.72); border: 1px solid rgba(16, 185, 129, 0.3); color: #a7f3d0; padding: 9px 16px; border-radius: 10px; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; transition: all 0.2s ease; }
+  .tab-btn:hover { background: rgba(16, 185, 129, 0.32); color: #ffffff; }
+  .tab-btn.active { background: linear-gradient(135deg, #10B981 0%, #16A34A 100%); border-color: #a7f3d0; color: #ffffff; box-shadow: 0 0 18px rgba(16, 185, 129, 0.55); }
+  .search-input { width: 240px; max-width: 100%; }
+
+  .tier-list { display: flex; flex-direction: column; gap: 8px; }
+  .tier-row { display: flex; align-items: stretch; background: rgba(10, 29, 22, 0.72); border: 1px solid rgba(16, 185, 129, 0.28); border-radius: 12px; min-height: 52px; overflow: hidden; }
+  .tier-label { width: 86px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 900; font-size: 14px; color: #ffffff; border-right: 1px solid rgba(255, 255, 255, 0.14); padding: 6px 4px; }
+  .tier-count { font-size: 10px; font-weight: 700; opacity: 0.85; margin-top: 2px; }
+
+  .ht1 { background: linear-gradient(135deg, #22C55E, #15803d); }
+  .lt1 { background: linear-gradient(135deg, #10B981, #047857); }
+  .ht2 { background: linear-gradient(135deg, #16A34A, #166534); }
+  .lt2 { background: linear-gradient(135deg, #059669, #065f46); }
+  .ht3 { background: linear-gradient(135deg, #0d9488, #115e59); }
+  .lt3 { background: linear-gradient(135deg, #0f766e, #134e4a); }
+  .ht4 { background: linear-gradient(135deg, #0891b2, #155e75); }
+  .lt4 { background: linear-gradient(135deg, #0e7490, #164e63); }
+  .ht5 { background: linear-gradient(135deg, #475569, #334155); }
+  .lt5 { background: linear-gradient(135deg, #334155, #1e293b); }
+  .rht1 { background: linear-gradient(135deg, #d1fae5, #6ee7b7); color: #052e16; }
+  .rlt1 { background: linear-gradient(135deg, #a7f3d0, #34d399); color: #052e16; }
+  .rht2 { background: linear-gradient(135deg, #cbd5e1, #94a3b8); color: #0f172a; }
+  .rlt2 { background: linear-gradient(135deg, #94a3b8, #64748b); color: #ffffff; }
+
+  .retired-divider { margin: 10px 0 4px; font-size: 11px; font-weight: 800; letter-spacing: 0.8px; text-transform: uppercase; color: #6ee7b7; padding-left: 4px; }
+  .tier-players { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; padding: 8px 12px; flex-grow: 1; }
+  .empty-tier { font-size: 12px; color: rgba(167, 243, 208, 0.45); font-style: italic; }
+
+  .player-chip { display: inline-flex; align-items: center; gap: 6px; background: rgba(16, 48, 35, 0.85); border: 1px solid rgba(16, 185, 129, 0.38); color: #f0fdf4; padding: 5px 8px 5px 11px; border-radius: 8px; font-size: 13px; font-weight: 600; }
+  .player-chip:hover { border-color: #6ee7b7; background: rgba(16, 185, 129, 0.35); }
+  .player-chip-name { cursor: pointer; }
+  .player-chip-del { background: rgba(225, 29, 72, 0.25); border: none; color: #fda4af; width: 20px; height: 20px; border-radius: 5px; font-size: 13px; font-weight: 800; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+  .player-chip-del:hover { background: #e11d48; color: #ffffff; }
+
+  .clans-list { display: flex; flex-direction: column; gap: 8px; }
+  .clan-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; background: rgba(10, 29, 22, 0.76); border: 1px solid rgba(16, 185, 129, 0.32); border-radius: 12px; padding: 10px 14px; }
+  .clan-row.disbanded { border-color: rgba(244, 63, 94, 0.35); background: rgba(16, 20, 18, 0.68); }
+  .clan-info { display: flex; align-items: center; gap: 12px; }
+  .clan-rank-badge { width: 34px; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 13px; background: rgba(16, 185, 129, 0.28); border: 1px solid rgba(110, 231, 183, 0.4); }
+  .clan-row.disbanded .clan-rank-badge { background: rgba(225, 29, 72, 0.22); border-color: rgba(251, 113, 133, 0.45); }
+  .clan-meta-name { font-size: 14px; font-weight: 800; color: #ffffff; }
+  .clan-meta-leader { font-size: 12px; color: #6ee7b7; }
+  .clan-controls { display: flex; flex-wrap: wrap; gap: 6px; }
+
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(4, 13, 10, 0.8); backdrop-filter: blur(10px); z-index: 40; align-items: center; justify-content: center; padding: 18px; }
+  .modal-overlay.open { display: flex; }
+  .modal-box { background: rgba(9, 26, 19, 0.96); border: 1px solid rgba(16, 185, 129, 0.5); border-radius: 18px; padding: 22px; width: 100%; max-width: 400px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65); }
+  .modal-title { font-size: 17px; font-weight: 800; margin-bottom: 14px; color: #ffffff; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+  .toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 60; display: flex; flex-direction: column; gap: 8px; max-width: 340px; }
+  .toast { padding: 11px 15px; border-radius: 12px; font-size: 12.5px; font-weight: 700; color: #ffffff; background: rgba(11, 34, 25, 0.95); border: 1px solid rgba(16, 185, 129, 0.5); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); }
+  .toast.ok { border-color: rgba(34, 197, 94, 0.7); background: rgba(10, 42, 24, 0.95); }
+  .toast.err { border-color: rgba(251, 113, 133, 0.7); background: rgba(55, 16, 28, 0.95); }
+  .toast.warn { border-color: rgba(251, 191, 36, 0.65); background: rgba(50, 35, 12, 0.95); }
+  .hidden { display: none !important; }
+
+  @media (max-width: 640px) {
+    body { padding: 16px 12px 50px; }
+    .title-wrap h1 { font-size: 19px; }
+    .card { padding: 14px; border-radius: 14px; }
+    .form-grid { grid-template-columns: 1fr; }
+    .form-grid .field[style*="grid-column"] { grid-column: span 1 !important; }
+    .save-bar { position: static; padding: 12px; }
+    .save-bar-right { width: 100%; }
+    .save-bar-right .btn { flex: 1 1 auto; }
+    .tabs { display: grid; grid-template-columns: repeat(2, 1fr); width: 100%; }
+    .tab-btn { padding: 8px 10px; font-size: 12px; text-align: center; }
+    .search-input { width: 100%; }
+    .tier-row { flex-direction: column; min-height: auto; }
+    .tier-label { width: 100%; flex-direction: row; justify-content: space-between; padding: 7px 12px; border-right: none; border-bottom: 1px solid rgba(255, 255, 255, 0.14); }
+    .tier-count { margin-top: 0; font-size: 11px; }
+    .clan-row { flex-direction: column; align-items: flex-start; }
+    .clan-controls { width: 100%; justify-content: flex-end; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <div class="title-wrap">
+      <h1>IronMine Tierlist — Admin Panel</h1>
+      <div class="subtitle">Управление игроками и кланами ironmine.fun напрямую через GitHub</div>
+    </div>
+    <div class="header-actions">
+      <div class="status-pill" id="gh-status-pill">
+        <span class="status-dot"></span>
+        <span id="gh-status-text">Не подключено к GitHub</span>
+      </div>
+      <a href="https://t.me" target="_blank" rel="noopener noreferrer" class="btn btn-sm">Telegram канал</a>
+      <a href="https://ironmine.fun" target="_blank" rel="noopener noreferrer" class="btn btn-sm">Магазин</a>
+      <a href="./index.html" class="btn btn-primary btn-sm">Открыть сайт</a>
+    </div>
+  </div>
+
+  <div class="card" id="gh-card">
+    <div class="card-header">
+      <div class="card-title">Подключение к репозиторию GitHub</div>
+      <button class="toggle-link" id="toggle-gh-body" onclick="toggleGhPanel()">Свернуть</button>
+    </div>
+    <div id="gh-card-body">
+      <div class="form-grid">
+        <div class="field">
+          <label for="gh-repo">Репозиторий (owner/repo)</label>
+          <input class="input" id="gh-repo" type="text" placeholder="username/ironmine-tierlist">
+        </div>
+        <div class="field">
+          <label for="gh-branch">Ветка</label>
+          <input class="input" id="gh-branch" type="text" value="main" placeholder="main">
+        </div>
+        <div class="field">
+          <label for="gh-token">GitHub Token (Fine-grained PAT)</label>
+          <div class="token-wrap">
+            <input class="input" id="gh-token" type="password" placeholder="github_pat_...">
+            <button class="eye-btn" type="button" onclick="toggleTokenVis()" title="Показать/скрыть">👁</button>
+          </div>
+        </div>
+        <div class="field">
+          <button class="btn btn-primary" id="btn-connect" onclick="connectAndLoad()">Подключиться и загрузить</button>
+        </div>
+      </div>
+      <div class="help-note">
+        Как получить токен для коллаборатора: GitHub → <code>Settings</code> → <code>Developer settings</code> → <code>Personal access tokens</code> → <code>Fine-grained tokens</code> → выберите нужный репозиторий → <code>Repository permissions</code> → <code>Contents: Read and write</code>. Токен сохраняется только в браузере (<code>localStorage</code>).
+      </div>
+    </div>
+  </div>
+
+  <div class="save-bar">
+    <div class="save-bar-left"><span class="changes-badge" id="changes-badge">Нет несохранённых изменений</span></div>
+    <div class="save-bar-right">
+      <button class="btn btn-sm" id="btn-reload" onclick="connectAndLoad()" disabled>Обновить с GitHub</button>
+      <button class="btn btn-sm" onclick="downloadJsonBackup()">Скачать data.json</button>
+      <button class="btn btn-success" id="btn-save-gh" onclick="saveToGitHub()" disabled>Сохранить на GitHub</button>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="main" onclick="switchAdminTab('main', this)">Основной тир лист</button>
+      <button class="tab-btn" data-tab="mk" onclick="switchAdminTab('mk', this)">МК</button>
+      <button class="tab-btn" data-tab="pe" onclick="switchAdminTab('pe', this)">РЕ</button>
+      <button class="tab-btn" data-tab="clans" onclick="switchAdminTab('clans', this)">Топ кланов</button>
+      <button class="tab-btn" data-tab="staff" onclick="switchAdminTab('staff', this)">Админы и Спонсоры</button>
+      <button class="tab-btn" data-tab="rules" onclick="switchAdminTab('rules', this)">Правила</button>
+    </div>
+    <input class="input search-input" id="search-input" type="text" placeholder="Поиск игрока или клана..." oninput="renderEditor()">
+  </div>
+
+  <div class="card" id="add-player-card">
+    <div class="card-header" style="flex-wrap: wrap;">
+      <div class="card-title">Добавить игрока в раздел «<span id="add-kit-label">Основной тир лист</span>»</div>
+      <button type="button" class="btn btn-sm" onclick="shiftKitTiersDown()">⬇ Сдвинуть всех на 1 тир назад</button>
+    </div>
+    <div class="form-grid">
+      <div class="field"><label for="add-tier">Тир</label><select class="select" id="add-tier"></select></div>
+      <div class="field" style="grid-column: span 2;"><label for="add-nick">Ник игрока (можно несколько через запятую)</label><input class="input" id="add-nick" type="text" placeholder="Например: Steve123 или Player1, Player2" onkeydown="if(event.key==='Enter') addPlayer()"></div>
+      <div class="field"><button class="btn btn-primary" onclick="addPlayer()">+ Добавить игрока</button></div>
+    </div>
+  </div>
+
+  <div class="card hidden" id="add-clan-card">
+    <div class="card-header"><div class="card-title">Добавить клан</div></div>
+    <div class="form-grid">
+      <div class="field"><label for="clan-name">Название клана</label><input class="input" id="clan-name" type="text" placeholder="Название"></div>
+      <div class="field"><label for="clan-leader">Лидер</label><input class="input" id="clan-leader" type="text" placeholder="Ник лидера"></div>
+      <div class="field"><label for="clan-status">Статус</label><select class="select" id="clan-status"><option value="active">Активный (в топ)</option><option value="disbanded">Распущен 💀</option></select></div>
+      <div class="field"><button class="btn btn-primary" onclick="addClan()">+ Добавить клан</button></div>
+    </div>
+  </div>
+
+  <div class="card hidden" id="add-staff-card">
+    <div class="card-header"><div class="card-title">Добавить во вкладку «Админы» (владелец, совладелец, тестер)</div></div>
+    <div class="form-grid" style="margin-bottom: 18px;">
+      <div class="field"><label for="staff-role">Роль</label><select class="select" id="staff-role"><option value="Владелец">Владелец</option><option value="Совладелец">Совладелец</option><option value="Тестер">Тестер</option><option value="Админ">Админ</option></select></div>
+      <div class="field" style="grid-column: span 2;"><label for="staff-name">Ник и контакты</label><input class="input" id="staff-name" type="text" placeholder="Например: far145" onkeydown="if(event.key==='Enter') addStaff()"></div>
+      <div class="field"><button class="btn btn-primary" onclick="addStaff()">+ Добавить</button></div>
+    </div>
+    <div class="card-header" style="margin-top: 8px; padding-top: 14px; border-top: 1px solid rgba(16, 185, 129, 0.25);"><div class="card-title">Добавить во вкладку «Спонсоры»</div></div>
+    <div class="form-grid">
+      <div class="field" style="grid-column: span 2;"><label for="sponsor-name">Ник спонсора (можно несколько через запятую)</label><input class="input" id="sponsor-name" type="text" placeholder="Ник спонсора" onkeydown="if(event.key==='Enter') addSponsor()"></div>
+      <div class="field"><button class="btn btn-primary" onclick="addSponsor()">+ Добавить спонсора</button></div>
+    </div>
+  </div>
+
+  <div class="card hidden" id="add-rules-card">
+    <div class="card-header"><div class="card-title">Добавить правило</div></div>
+    <div class="form-grid">
+      <div class="field" style="grid-column: span 2;"><label for="rule-title">Заголовок / пункт правила</label><input class="input" id="rule-title" type="text" placeholder="Например: Запрет читов"></div>
+      <div class="field" style="grid-column: 1 / -1;"><label for="rule-text">Описание правила</label><textarea class="input" id="rule-text" placeholder="Подробный текст правила..."></textarea></div>
+      <div class="field"><button class="btn btn-primary" onclick="addRule()">+ Добавить правило</button></div>
+    </div>
+  </div>
+
+  <div id="editor-area"></div>
+</div>
+
+<div class="modal-overlay" id="edit-player-modal" onclick="if(event.target.id==='edit-player-modal') closeEditModal()">
+  <div class="modal-box">
+    <div class="modal-title">Редактировать игрока</div>
+    <div class="field" style="margin-bottom: 12px;"><label for="edit-player-nick">Ник игрока</label><input class="input" id="edit-player-nick" type="text"></div>
+    <div class="field"><label for="edit-player-tier">Тир</label><select class="select" id="edit-player-tier"></select></div>
+    <div class="modal-actions">
+      <button class="btn btn-danger btn-sm" onclick="deleteEditingPlayer()">Удалить</button>
+      <button class="btn btn-sm" onclick="closeEditModal()">Отмена</button>
+      <button class="btn btn-primary btn-sm" onclick="saveEditingPlayer()">Применить</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="edit-rule-modal" onclick="if(event.target.id==='edit-rule-modal') closeEditRuleModal()">
+  <div class="modal-box" style="max-width: 480px;">
+    <div class="modal-title">Редактировать правило</div>
+    <div class="field" style="margin-bottom: 12px;"><label for="edit-rule-title">Заголовок</label><input class="input" id="edit-rule-title" type="text"></div>
+    <div class="field"><label for="edit-rule-text">Текст правила</label><textarea class="input" id="edit-rule-text"></textarea></div>
+    <div class="modal-actions">
+      <button class="btn btn-danger btn-sm" onclick="deleteEditingRule()">Удалить</button>
+      <button class="btn btn-sm" onclick="closeEditRuleModal()">Отмена</button>
+      <button class="btn btn-primary btn-sm" onclick="saveEditingRule()">Применить</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+  const TIER_ORDER = ['HT1', 'LT1', 'HT2', 'LT2', 'HT3', 'LT3', 'HT4', 'LT4', 'HT5', 'LT5'];
+  const RETIRED_ORDER = ['RHT1', 'RLT1', 'RHT2', 'RLT2'];
+  const ALL_TIERS = [...TIER_ORDER, ...RETIRED_ORDER];
+  const STORAGE_KEY = 'ironmine_tierlist_gh_cfg';
+
+  let DATA = {
+    "main": { "kitName": "Основной тир лист", "tiers": { "HT1": [], "LT1": [], "HT2": [], "LT2": [], "HT3": [], "LT3": [], "HT4": [], "LT4": [], "HT5": [], "LT5": [], "RHT1": [], "RLT1": [], "RHT2": [], "RLT2": [] } },
+    "mk": { "kitName": "МК", "tiers": { "HT1": [], "LT1": [], "HT2": [], "LT2": [], "HT3": [], "LT3": [], "HT4": [], "LT4": [], "HT5": [], "LT5": [], "RHT1": [], "RLT1": [], "RHT2": [], "RLT2": [] } },
+    "pe": { "kitName": "РЕ", "tiers": { "HT1": [], "LT1": [], "HT2": [], "LT2": [], "HT3": [], "LT3": [], "HT4": [], "LT4": [], "HT5": [], "LT5": [], "RHT1": [], "RLT1": [], "RHT2": [], "RLT2": [] } },
+    "clans": [],
+    "admins": [{ "role": "Владелец", "name": "far145" }],
+    "sponsors": [],
+    "rules": [
+      { "title": "Уважение к игрокам и тестерам", "text": "Оскорбления, провокации, токсичное поведение и попытки обмана тестеров наказываются снятием тира или блокировкой." },
+      { "title": "Порядок прохождения теста", "text": "Тест проводится только официальным тир-тестером сервера IronMine (ironmine.fun). Повторная пересдача возможна после установленного кулдауна." }
+    ]
+  };
+
+  let currentTab = 'main', fileSha = null, isConnected = false, unsavedCount = 0, editingTarget = null, editingRuleIdx = null;
+
+  function utf8ToBase64(str) {
+    const bytes = new TextEncoder().encode(str);
+    let bin = ''; bytes.forEach(b => bin += String.fromCharCode(b));
+    return btoa(bin);
+  }
+  function base64ToUtf8(b64) {
+    const bin = atob(b64.replace(/\s/g, ''));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+  function showToast(msg, type = 'ok') {
+    const el = document.createElement('div');
+    el.className = `toast ${type}`;
+    el.textContent = msg;
+    document.getElementById('toast-container').appendChild(el);
+    setTimeout(() => el.remove(), 4200);
+  }
+  function populateTierSelects() {
+    const opts = ALL_TIERS.map(t => `<option value="${t}">${t}</option>`).join('');
+    document.getElementById('add-tier').innerHTML = opts;
+    document.getElementById('edit-player-tier').innerHTML = opts;
+  }
+  function toggleTokenVis() { const inp = document.getElementById('gh-token'); inp.type = inp.type === 'password' ? 'text' : 'password'; }
+  function toggleGhPanel() { const h = document.getElementById('gh-card-body').classList.toggle('hidden'); document.getElementById('toggle-gh-body').textContent = h ? 'Развернуть' : 'Свернуть'; }
+  function markDirty(delta = 1) { unsavedCount += delta; updateSaveBar(); }
+  function updateSaveBar() {
+    const badge = document.getElementById('changes-badge');
+    badge.textContent = unsavedCount > 0 ? `Несохранённые изменения: ${unsavedCount}` : 'Нет несохранённых изменений';
+    badge.classList.toggle('dirty', unsavedCount > 0);
+    document.getElementById('btn-save-gh').disabled = !(isConnected && unsavedCount > 0);
+    document.getElementById('btn-reload').disabled = !isConnected;
+  }
+  function setConnectedState(connected, repoLabel = '') {
+    isConnected = connected;
+    document.getElementById('gh-status-pill').classList.toggle('connected', connected);
+    document.getElementById('gh-status-text').textContent = connected ? `Подключено: ${repoLabel}` : 'Не подключено к GitHub';
+    updateSaveBar();
+  }
+  function saveConfigLocal(repo, branch, token) { localStorage.setItem(STORAGE_KEY, JSON.stringify({ repo, branch, token })); }
+  function loadConfigLocal() {
+    try {
+      const cfg = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+      if (cfg) {
+        if (cfg.repo) document.getElementById('gh-repo').value = cfg.repo;
+        if (cfg.branch) document.getElementById('gh-branch').value = cfg.branch;
+        if (cfg.token) document.getElementById('gh-token').value = cfg.token;
+        return cfg;
+      }
+    } catch (_) {}
+    const host = window.location.hostname;
+    if (host.endsWith('.github.io')) {
+      const owner = host.split('.')[0];
+      const parts = window.location.pathname.split('/').filter(Boolean);
+      const repoName = parts.length > 0 && !parts[0].endsWith('.html') ? parts[0] : `${owner}.github.io`;
+      document.getElementById('gh-repo').value = `${owner}/${repoName}`;
+    }
+    return null;
+  }
+  async function loadLocalFallbackData() {
+    try {
+      const res = await fetch('./data.json?t=' + Date.now(), { cache: 'no-store' });
+      if (res.ok) { DATA = await res.json(); ensureMetaDefaults(); }
+    } catch (_) {}
+    renderEditor();
+  }
+  async function connectAndLoad() {
+    const repo = document.getElementById('gh-repo').value.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\/$/, '');
+    const branch = document.getElementById('gh-branch').value.trim() || 'main';
+    const token = document.getElementById('gh-token').value.trim();
+    if (!repo || !repo.includes('/')) return showToast('Укажите репозиторий в формате owner/repo', 'err');
+    if (!token) return showToast('Введите GitHub Token (PAT)', 'err');
+    const btn = document.getElementById('btn-connect');
+    btn.disabled = true; btn.textContent = 'Загрузка...';
+    try {
+      const res = await fetch(`https://api.github.com/repos/${repo}/contents/data.json?ref=${encodeURIComponent(branch)}&t=${Date.now()}`, {
+        headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/vnd.github+json' }
+      });
+      if (res.status === 404) {
+        fileSha = null; saveConfigLocal(repo, branch, token); setConnectedState(true, repo);
+        showToast('Файл data.json ещё не создан — создастся при сохранении.', 'warn');
+        if (unsavedCount === 0) unsavedCount = 1;
+        updateSaveBar(); return;
+      }
+      if (!res.ok) throw new Error(((await res.json().catch(() => ({}))).message) || `Ошибка GitHub API (${res.status})`);
+      const json = await res.json();
+      fileSha = json.sha; DATA = JSON.parse(base64ToUtf8(json.content)); ensureMetaDefaults();
+      saveConfigLocal(repo, branch, token); setConnectedState(true, repo); unsavedCount = 0; updateSaveBar(); renderEditor();
+      showToast('Данные успешно загружены из GitHub!', 'ok');
+    } catch (err) { setConnectedState(false); showToast('Ошибка: ' + err.message, 'err'); }
+    finally { btn.disabled = false; btn.textContent = 'Подключиться и загрузить'; }
+  }
+  async function saveToGitHub() {
+    const repo = document.getElementById('gh-repo').value.trim();
+    const branch = document.getElementById('gh-branch').value.trim() || 'main';
+    const token = document.getElementById('gh-token').value.trim();
+    if (!isConnected || !repo || !token) return showToast('Сначала подключитесь к GitHub', 'err');
+    const btn = document.getElementById('btn-save-gh');
+    btn.disabled = true; btn.textContent = 'Сохранение...';
+    try {
+      const payload = { message: `Update IronMine tierlist (${new Date().toLocaleString('ru-RU')})`, content: utf8ToBase64(JSON.stringify(DATA, null, 2) + '\n'), branch };
+      if (fileSha) payload.sha = fileSha;
+      const res = await fetch(`https://api.github.com/repos/${repo}/contents/data.json`, {
+        method: 'PUT',
+        headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (res.status === 409) throw new Error('Конфликт версий. Нажмите «Обновить с GitHub».');
+      if (!res.ok) throw new Error(((await res.json().catch(() => ({}))).message) || `Ошибка сохранения (${res.status})`);
+      fileSha = (await res.json()).content.sha; unsavedCount = 0; updateSaveBar();
+      showToast('Сохранено на GitHub! Сайт обновится через ~15–60 секунд.', 'ok');
+    } catch (err) { showToast('Ошибка сохранения: ' + err.message, 'err'); }
+    finally { btn.textContent = 'Сохранить на GitHub'; updateSaveBar(); }
+  }
+  function downloadJsonBackup() {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(DATA, null, 2) + '\n'], { type: 'application/json' }));
+    a.download = 'data.json'; a.click(); URL.revokeObjectURL(a.href);
+  }
+  function switchAdminTab(tabKey, btn) {
+    currentTab = tabKey;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const isClans = tabKey === 'clans', isStaff = tabKey === 'staff', isRules = tabKey === 'rules';
+    document.getElementById('add-player-card').classList.toggle('hidden', isClans || isStaff || isRules);
+    document.getElementById('add-clan-card').classList.toggle('hidden', !isClans);
+    document.getElementById('add-staff-card').classList.toggle('hidden', !isStaff);
+    document.getElementById('add-rules-card').classList.toggle('hidden', !isRules);
+    if (!isClans && !isStaff && !isRules && DATA[tabKey]) document.getElementById('add-kit-label').textContent = DATA[tabKey].kitName;
+    renderEditor();
+  }
+  function shiftKitTiersDown() {
+    if (['clans', 'staff', 'rules'].includes(currentTab)) return;
+    const section = DATA[currentTab];
+    if (!section || !section.tiers || !confirm(`Передвинуть ВСЕХ игроков в разделе «${section.kitName}» на 1 ранг назад?`)) return;
+    const oldTiers = section.tiers, newTiers = {}; ALL_TIERS.forEach(t => newTiers[t] = []);
+    for (let i = 0; i < TIER_ORDER.length; i++) newTiers[i < TIER_ORDER.length - 1 ? TIER_ORDER[i + 1] : TIER_ORDER[i]].push(...(oldTiers[TIER_ORDER[i]] || []));
+    for (let i = 0; i < RETIRED_ORDER.length; i++) newTiers[i < RETIRED_ORDER.length - 1 ? RETIRED_ORDER[i + 1] : RETIRED_ORDER[i]].push(...(oldTiers[RETIRED_ORDER[i]] || []));
+    section.tiers = newTiers; markDirty(1); renderEditor(); showToast('Игроки сдвинуты на 1 тир назад!', 'ok');
+  }
+  function addPlayer() {
+    if (currentTab === 'clans') return;
+    const tier = document.getElementById('add-tier').value;
+    const nicks = document.getElementById('add-nick').value.split(',').map(s => s.trim()).filter(Boolean);
+    if (!nicks.length) return showToast('Введите ник игрока', 'warn');
+    const tiers = DATA[currentTab].tiers; if (!tiers[tier]) tiers[tier] = [];
+    let added = 0;
+    nicks.forEach(n => {
+      if (tiers[tier].some(p => p.trim().toLowerCase() === n.toLowerCase())) return showToast(`${n} уже есть в ${tier}`, 'warn');
+      tiers[tier].push(n); added++;
+    });
+    if (added) { document.getElementById('add-nick').value = ''; markDirty(added); renderEditor(); showToast(`Добавлено игроков: ${added}`, 'ok'); }
+  }
+  function removePlayer(kit, tier, idx) { const r = DATA[kit].tiers[tier].splice(idx, 1)[0]; markDirty(1); renderEditor(); showToast(`Удалён игрок ${r} из ${tier}`, 'ok'); }
+  function openEditModal(kit, tier, idx) { editingTarget = { kit, tier, idx }; document.getElementById('edit-player-nick').value = DATA[kit].tiers[tier][idx]; document.getElementById('edit-player-tier').value = tier; document.getElementById('edit-player-modal').classList.add('open'); }
+  function closeEditModal() { editingTarget = null; document.getElementById('edit-player-modal').classList.remove('open'); }
+  function saveEditingPlayer() {
+    if (!editingTarget) return;
+    const newNick = document.getElementById('edit-player-nick').value.trim(), newTier = document.getElementById('edit-player-tier').value;
+    if (!newNick) return showToast('Ник не может быть пустым', 'warn');
+    DATA[editingTarget.kit].tiers[editingTarget.tier].splice(editingTarget.idx, 1);
+    if (!DATA[editingTarget.kit].tiers[newTier]) DATA[editingTarget.kit].tiers[newTier] = [];
+    DATA[editingTarget.kit].tiers[newTier].push(newNick);
+    markDirty(1); closeEditModal(); renderEditor(); showToast(`Игрок обновлён (${newTier})`, 'ok');
+  }
+  function deleteEditingPlayer() { if (!editingTarget) return; const { kit, tier, idx } = editingTarget; closeEditModal(); removePlayer(kit, tier, idx); }
+  function normalizeClanRanks() {
+    let ar = 1, dr = 1;
+    DATA.clans = [
+      ...DATA.clans.filter(c => !c.disbanded).map(c => ({ rank: ar++, name: c.name, leader: c.leader, disbanded: false })),
+      ...DATA.clans.filter(c => c.disbanded).map(c => ({ disbandedRank: dr++, name: c.name, leader: c.leader, disbanded: true }))
+    ];
+  }
+  function addClan() {
+    const name = document.getElementById('clan-name').value.trim(), leader = document.getElementById('clan-leader').value.trim();
+    if (!name || !leader) return showToast('Укажите название клана и лидера', 'warn');
+    DATA.clans.push({ name, leader, disbanded: document.getElementById('clan-status').value === 'disbanded' });
+    normalizeClanRanks(); document.getElementById('clan-name').value = ''; document.getElementById('clan-leader').value = '';
+    markDirty(1); renderEditor(); showToast(`Клан ${name} добавлен`, 'ok');
+  }
+  function moveClan(index, dir) {
+    const grp = DATA.clans.map((c, i) => ({ c, i })).filter(x => x.c.disbanded === DATA.clans[index].disbanded).map(x => x.i);
+    const swapPos = grp.indexOf(index) + dir; if (swapPos < 0 || swapPos >= grp.length) return;
+    [DATA.clans[index], DATA.clans[grp[swapPos]]] = [DATA.clans[grp[swapPos]], DATA.clans[index]];
+    normalizeClanRanks(); markDirty(1); renderEditor();
+  }
+  function toggleClanDisbanded(index) { DATA.clans[index].disbanded = !DATA.clans[index].disbanded; normalizeClanRanks(); markDirty(1); renderEditor(); }
+  function deleteClan(index) { const r = DATA.clans.splice(index, 1)[0]; normalizeClanRanks(); markDirty(1); renderEditor(); showToast(`Клан ${r.name} удалён`, 'ok'); }
+  function ensureMetaDefaults() {
+    if (!Array.isArray(DATA.admins)) DATA.admins = [{ role: 'Владелец', name: 'far145' }];
+    if (!Array.isArray(DATA.sponsors)) DATA.sponsors = [];
+    if (!Array.isArray(DATA.rules)) DATA.rules = [];
+  }
+  function addStaff() {
+    ensureMetaDefaults();
+    const role = document.getElementById('staff-role').value, name = document.getElementById('staff-name').value.trim();
+    if (!name) return showToast('Введите ник или контакт', 'warn');
+    DATA.admins.push({ role, name }); document.getElementById('staff-name').value = ''; markDirty(1); renderEditor(); showToast(`Добавлен (${role}): ${name}`, 'ok');
+  }
+  function moveStaff(index, dir) { const t = index + dir; if (t < 0 || t >= DATA.admins.length) return; [DATA.admins[index], DATA.admins[t]] = [DATA.admins[t], DATA.admins[index]]; markDirty(1); renderEditor(); }
+  function deleteStaff(index) { const r = DATA.admins.splice(index, 1)[0]; markDirty(1); renderEditor(); showToast(`Удалён: ${r.name}`, 'ok'); }
+  function addSponsor() {
+    ensureMetaDefaults();
+    const nicks = document.getElementById('sponsor-name').value.split(',').map(s => s.trim()).filter(Boolean);
+    if (!nicks.length) return showToast('Введите ник спонсора', 'warn');
+    let added = 0;
+    nicks.forEach(n => { if (!DATA.sponsors.some(s => s.toLowerCase() === n.toLowerCase())) { DATA.sponsors.push(n); added++; } });
+    if (added) { document.getElementById('sponsor-name').value = ''; markDirty(added); renderEditor(); showToast(`Добавлено спонсоров: ${added}`, 'ok'); }
+  }
+  function moveSponsor(index, dir) { const t = index + dir; if (t < 0 || t >= DATA.sponsors.length) return; [DATA.sponsors[index], DATA.sponsors[t]] = [DATA.sponsors[t], DATA.sponsors[index]]; markDirty(1); renderEditor(); }
+  function deleteSponsor(index) { const r = DATA.sponsors.splice(index, 1)[0]; markDirty(1); renderEditor(); showToast(`Спонсор ${r} удалён`, 'ok'); }
+  function addRule() {
+    ensureMetaDefaults();
+    const title = document.getElementById('rule-title').value.trim(), text = document.getElementById('rule-text').value.trim();
+    if (!title && !text) return showToast('Введите заголовок или текст правила', 'warn');
+    DATA.rules.push({ title: title || ('Правило ' + (DATA.rules.length + 1)), text });
+    document.getElementById('rule-title').value = ''; document.getElementById('rule-text').value = ''; markDirty(1); renderEditor(); showToast('Правило добавлено', 'ok');
+  }
+  function moveRule(index, dir) { const t = index + dir; if (t < 0 || t >= DATA.rules.length) return; [DATA.rules[index], DATA.rules[t]] = [DATA.rules[t], DATA.rules[index]]; markDirty(1); renderEditor(); }
+  function deleteRule(index) { DATA.rules.splice(index, 1); markDirty(1); renderEditor(); showToast('Правило удалено', 'ok'); }
+  function openEditRuleModal(index) { editingRuleIdx = index; const r = DATA.rules[index]; if (!r) return; document.getElementById('edit-rule-title').value = r.title || ''; document.getElementById('edit-rule-text').value = r.text || ''; document.getElementById('edit-rule-modal').classList.add('open'); }
+  function closeEditRuleModal() { editingRuleIdx = null; document.getElementById('edit-rule-modal').classList.remove('open'); }
+  function saveEditingRule() {
+    if (editingRuleIdx === null) return;
+    const title = document.getElementById('edit-rule-title').value.trim(), text = document.getElementById('edit-rule-text').value.trim();
+    if (!title && !text) return showToast('Правило не может быть пустым', 'warn');
+    DATA.rules[editingRuleIdx] = { title: title || ('Правило ' + (editingRuleIdx + 1)), text };
+    markDirty(1); closeEditRuleModal(); renderEditor(); showToast('Правило обновлено', 'ok');
+  }
+  function deleteEditingRule() { if (editingRuleIdx === null) return; const idx = editingRuleIdx; closeEditRuleModal(); deleteRule(idx); }
+  function escapeHtml(str) { return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+  function renderEditor() {
+    const area = document.getElementById('editor-area');
+    const query = document.getElementById('search-input').value.trim().toLowerCase();
+    if (currentTab === 'rules') {
+      ensureMetaDefaults();
+      const filtered = DATA.rules.map((rule, idx) => ({ rule, idx })).filter(({ rule }) => !query || (rule.title || '').toLowerCase().includes(query) || (rule.text || '').toLowerCase().includes(query));
+      area.innerHTML = '<div class="retired-divider">Правила сайта</div><div class="clans-list">' + (filtered.length ? filtered.map(({ rule, idx }) => `<div class="clan-row"><div class="clan-info" style="align-items:flex-start;flex:1;min-width:220px;"><div class="clan-rank-badge" style="flex-shrink:0;">#${idx + 1}</div><div><div class="clan-meta-name">${escapeHtml(rule.title || 'Без заголовка')}</div>${rule.text ? `<div class="clan-meta-leader" style="color:#e2e8f0;margin-top:4px;white-space:pre-line;">${escapeHtml(rule.text)}</div>` : ''}</div></div><div class="clan-controls"><button class="btn btn-sm" onclick="moveRule(${idx},-1)">▲</button><button class="btn btn-sm" onclick="moveRule(${idx},1)">▼</button><button class="btn btn-sm" onclick="openEditRuleModal(${idx})">Изменить</button><button class="btn btn-danger btn-sm" onclick="deleteRule(${idx})">Удалить</button></div></div>`).join('') : '<div class="card" style="padding:12px 16px;color:rgba(167,243,208,0.6);">Правил пока нет</div>') + '</div>';
+      return;
+    }
+    if (currentTab === 'staff') {
+      ensureMetaDefaults();
+      const fa = DATA.admins.map((item, idx) => ({ item, idx })).filter(({ item }) => !query || item.name.toLowerCase().includes(query) || item.role.toLowerCase().includes(query));
+      const fs = DATA.sponsors.map((name, idx) => ({ name, idx })).filter(({ name }) => !query || name.toLowerCase().includes(query));
+      area.innerHTML = '<div class="retired-divider">Команда проекта</div><div class="clans-list" style="margin-bottom:18px;">' + (fa.length ? fa.map(({ item, idx }) => `<div class="clan-row"><div class="clan-info"><div class="clan-rank-badge" style="width:auto;padding:0 10px;font-size:11px;">${escapeHtml(item.role)}</div><div class="clan-meta-name">${escapeHtml(item.name)}</div></div><div class="clan-controls"><button class="btn btn-sm" onclick="moveStaff(${idx},-1)">▲</button><button class="btn btn-sm" onclick="moveStaff(${idx},1)">▼</button><button class="btn btn-danger btn-sm" onclick="deleteStaff(${idx})">Удалить</button></div></div>`).join('') : '<div class="card" style="padding:12px 16px;color:rgba(167,243,208,0.6);">Список пуст</div>') + '</div><div class="retired-divider">Спонсоры</div><div class="clans-list">' + (fs.length ? fs.map(({ name, idx }) => `<div class="clan-row"><div class="clan-info"><div class="clan-rank-badge">#${idx + 1}</div><div class="clan-meta-name">${escapeHtml(name)}</div></div><div class="clan-controls"><button class="btn btn-sm" onclick="moveSponsor(${idx},-1)">▲</button><button class="btn btn-sm" onclick="moveSponsor(${idx},1)">▼</button><button class="btn btn-danger btn-sm" onclick="deleteSponsor(${idx})">Удалить</button></div></div>`).join('') : '<div class="card" style="padding:12px 16px;color:rgba(167,243,208,0.6);">Спонсоров нет</div>') + '</div>';
+      return;
+    }
+    if (currentTab === 'clans') {
+      let html = '<div class="clans-list">', addedDiv = false;
+      if (!DATA.clans.length) html += '<div class="card" style="padding:14px 16px;color:rgba(167,243,208,0.6);">Список кланов пока пуст</div>';
+      else DATA.clans.forEach((clan, idx) => {
+        if (query && !clan.name.toLowerCase().includes(query) && !clan.leader.toLowerCase().includes(query)) return;
+        if (clan.disbanded && !addedDiv) { html += '<div class="retired-divider">Распущенные кланы 💀</div>'; addedDiv = true; }
+        html += `<div class="clan-row ${clan.disbanded ? 'disbanded' : ''}"><div class="clan-info"><div class="clan-rank-badge">#${clan.disbanded ? clan.disbandedRank : clan.rank}</div><div><div class="clan-meta-name">${escapeHtml(clan.name)} ${clan.disbanded ? '💀' : ''}</div><div class="clan-meta-leader">Лидер: ${escapeHtml(clan.leader)}</div></div></div><div class="clan-controls"><button class="btn btn-sm" onclick="moveClan(${idx},-1)">▲</button><button class="btn btn-sm" onclick="moveClan(${idx},1)">▼</button><button class="btn btn-sm" onclick="toggleClanDisbanded(${idx})">${clan.disbanded ? 'Восстановить' : 'Распущен 💀'}</button><button class="btn btn-danger btn-sm" onclick="deleteClan(${idx})">Удалить</button></div></div>`;
+      });
+      area.innerHTML = html + '</div>'; return;
+    }
+    const section = DATA[currentTab];
+    if (!section || !section.tiers) { area.innerHTML = '<div class="card">Нет данных для раздела</div>'; return; }
+    area.innerHTML = '<div class="tier-list">' + TIER_ORDER.map(t => renderTierRowHtml(t, section.tiers[t] || [], query)).join('') + '<div class="retired-divider">Retired (Ушедшие)</div>' + RETIRED_ORDER.map(t => renderTierRowHtml(t, section.tiers[t] || [], query)).join('') + '</div>';
+  }
+
+  function renderTierRowHtml(tier, players, query) {
+    const indexed = players.map((p, i) => ({ name: p, idx: i })).filter(item => !query || item.name.toLowerCase().includes(query));
+    const chips = indexed.length ? indexed.map(item => `<div class="player-chip"><span class="player-chip-name" onclick="openEditModal('${currentTab}','${tier}',${item.idx})">${escapeHtml(item.name)}</span><button class="player-chip-del" onclick="removePlayer('${currentTab}','${tier}',${item.idx})">×</button></div>`).join('') : `<span class="empty-tier">${query ? 'Совпадений нет' : 'Пусто'}</span>`;
+    return `<div class="tier-row"><div class="tier-label ${tier.toLowerCase()}"><span>${tier}</span><span class="tier-count">${players.length}</span></div><div class="tier-players">${chips}</div></div>`;
+  }
+
+  populateTierSelects();
+  const savedCfg = loadConfigLocal();
+  if (savedCfg && savedCfg.repo && savedCfg.token) connectAndLoad(); else loadLocalFallbackData();
+</script>
+</body>
+</html>
