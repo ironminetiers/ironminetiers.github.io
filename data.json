@@ -78,6 +78,27 @@
   "clans": [
     {
       "rank": 1,
+      "name": "Svoboda+Topsword+OnlyFans",
+      "leader": "Kamus5052/ferty1ll/far145",
+      "category": "alliances",
+      "disbanded": false
+    },
+    {
+      "disbandedRank": 1,
+      "name": "keonsx+prince+interpol",
+      "leader": "keon/roxtarovv",
+      "category": "alliances",
+      "disbanded": true
+    },
+    {
+      "disbandedRank": 2,
+      "name": "kikido+anblade",
+      "leader": "uyrhott_/iwwisk",
+      "category": "alliances",
+      "disbanded": true
+    },
+    {
+      "rank": 1,
       "name": "Svoboda",
       "leader": "Kamus5052",
       "category": "surv1",
