@@ -236,6 +236,7 @@
     <div class="form-grid">
       <div class="field"><label for="clan-name">Название клана</label><input class="input" id="clan-name" type="text" placeholder="Название"></div>
       <div class="field"><label for="clan-leader">Лидер</label><input class="input" id="clan-leader" type="text" placeholder="Ник лидера"></div>
+      <div class="field"><label for="clan-category">Раздел</label><select class="select" id="clan-category"><option value="alliances">Союзы</option><option value="surv1">1 выж</option><option value="surv2">2 выж</option></select></div>
       <div class="field"><label for="clan-status">Статус</label><select class="select" id="clan-status"><option value="active">Активный (в топ)</option><option value="disbanded">Распущен 💀</option></select></div>
       <div class="field"><button class="btn btn-primary" onclick="addClan()">+ Добавить клан</button></div>
     </div>
@@ -482,22 +483,26 @@
     markDirty(1); closeEditModal(); renderEditor(); showToast(`Игрок обновлён (${newTier})`, 'ok');
   }
   function deleteEditingPlayer() { if (!editingTarget) return; const { kit, tier, idx } = editingTarget; closeEditModal(); removePlayer(kit, tier, idx); }
+  const CLAN_CATEGORIES = { alliances: 'Союзы', surv1: '1 выж', surv2: '2 выж' };
   function normalizeClanRanks() {
-    let ar = 1, dr = 1;
-    DATA.clans = [
-      ...DATA.clans.filter(c => !c.disbanded).map(c => ({ rank: ar++, name: c.name, leader: c.leader, disbanded: false })),
-      ...DATA.clans.filter(c => c.disbanded).map(c => ({ disbandedRank: dr++, name: c.name, leader: c.leader, disbanded: true }))
-    ];
+    const out = [];
+    ['alliances', 'surv1', 'surv2'].forEach(cat => {
+      let ar = 1, dr = 1;
+      const inCat = DATA.clans.filter(c => (c.category || 'surv1') === cat);
+      out.push(...inCat.filter(c => !c.disbanded).map(c => ({ rank: ar++, name: c.name, leader: c.leader, category: cat, disbanded: false })));
+      out.push(...inCat.filter(c => c.disbanded).map(c => ({ disbandedRank: dr++, name: c.name, leader: c.leader, category: cat, disbanded: true })));
+    });
+    DATA.clans = out;
   }
   function addClan() {
     const name = document.getElementById('clan-name').value.trim(), leader = document.getElementById('clan-leader').value.trim();
     if (!name || !leader) return showToast('Укажите название клана и лидера', 'warn');
-    DATA.clans.push({ name, leader, disbanded: document.getElementById('clan-status').value === 'disbanded' });
+    DATA.clans.push({ name, leader, category: document.getElementById('clan-category').value, disbanded: document.getElementById('clan-status').value === 'disbanded' });
     normalizeClanRanks(); document.getElementById('clan-name').value = ''; document.getElementById('clan-leader').value = '';
     markDirty(1); renderEditor(); showToast(`Клан ${name} добавлен`, 'ok');
   }
   function moveClan(index, dir) {
-    const grp = DATA.clans.map((c, i) => ({ c, i })).filter(x => x.c.disbanded === DATA.clans[index].disbanded).map(x => x.i);
+    const grp = DATA.clans.map((c, i) => ({ c, i })).filter(x => (x.c.category || 'surv1') === (DATA.clans[index].category || 'surv1') && x.c.disbanded === DATA.clans[index].disbanded).map(x => x.i);
     const swapPos = grp.indexOf(index) + dir; if (swapPos < 0 || swapPos >= grp.length) return;
     [DATA.clans[index], DATA.clans[grp[swapPos]]] = [DATA.clans[grp[swapPos]], DATA.clans[index]];
     normalizeClanRanks(); markDirty(1); renderEditor();
@@ -565,14 +570,22 @@
       return;
     }
     if (currentTab === 'clans') {
-      let html = '<div class="clans-list">', addedDiv = false;
-      if (!DATA.clans.length) html += '<div class="card" style="padding:14px 16px;color:rgba(167,243,208,0.6);">Список кланов пока пуст</div>';
-      else DATA.clans.forEach((clan, idx) => {
-        if (query && !clan.name.toLowerCase().includes(query) && !clan.leader.toLowerCase().includes(query)) return;
-        if (clan.disbanded && !addedDiv) { html += '<div class="retired-divider">Распущенные кланы 💀</div>'; addedDiv = true; }
-        html += `<div class="clan-row ${clan.disbanded ? 'disbanded' : ''}"><div class="clan-info"><div class="clan-rank-badge">#${clan.disbanded ? clan.disbandedRank : clan.rank}</div><div><div class="clan-meta-name">${escapeHtml(clan.name)} ${clan.disbanded ? '💀' : ''}</div><div class="clan-meta-leader">Лидер: ${escapeHtml(clan.leader)}</div></div></div><div class="clan-controls"><button class="btn btn-sm" onclick="moveClan(${idx},-1)">▲</button><button class="btn btn-sm" onclick="moveClan(${idx},1)">▼</button><button class="btn btn-sm" onclick="toggleClanDisbanded(${idx})">${clan.disbanded ? 'Восстановить' : 'Распущен 💀'}</button><button class="btn btn-danger btn-sm" onclick="deleteClan(${idx})">Удалить</button></div></div>`;
+      let html = '';
+      ['alliances', 'surv1', 'surv2'].forEach(cat => {
+        const items = DATA.clans.map((clan, idx) => ({ clan, idx })).filter(({ clan }) => (clan.category || 'surv1') === cat && (!query || clan.name.toLowerCase().includes(query) || clan.leader.toLowerCase().includes(query)));
+        html += `<div class="retired-divider">${CLAN_CATEGORIES[cat]}</div><div class="clans-list" style="margin-bottom:14px;">`;
+        if (!items.length) {
+          html += `<div class="card" style="padding:12px 16px;color:rgba(167,243,208,0.6);">В разделе «${CLAN_CATEGORIES[cat]}» пока пусто</div>`;
+        } else {
+          let addedDiv = false;
+          items.forEach(({ clan, idx }) => {
+            if (clan.disbanded && !addedDiv) { html += '<div class="retired-divider" style="color:#fda4af;margin-top:4px;">Распущенные 💀</div>'; addedDiv = true; }
+            html += `<div class="clan-row ${clan.disbanded ? 'disbanded' : ''}"><div class="clan-info"><div class="clan-rank-badge">#${clan.disbanded ? clan.disbandedRank : clan.rank}</div><div><div class="clan-meta-name">${escapeHtml(clan.name)} ${clan.disbanded ? '💀' : ''}</div><div class="clan-meta-leader">Лидер: ${escapeHtml(clan.leader)}</div></div></div><div class="clan-controls"><button class="btn btn-sm" onclick="moveClan(${idx},-1)">▲</button><button class="btn btn-sm" onclick="moveClan(${idx},1)">▼</button><button class="btn btn-sm" onclick="toggleClanDisbanded(${idx})">${clan.disbanded ? 'Восстановить' : 'Распущен 💀'}</button><button class="btn btn-danger btn-sm" onclick="deleteClan(${idx})">Удалить</button></div></div>`;
+          });
+        }
+        html += '</div>';
       });
-      area.innerHTML = html + '</div>'; return;
+      area.innerHTML = html; return;
     }
     const section = DATA[currentTab];
     if (!section || !section.tiers) { area.innerHTML = '<div class="card">Нет данных для раздела</div>'; return; }

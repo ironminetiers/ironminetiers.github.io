@@ -385,6 +385,50 @@
 
   .player-card:active { transform: scale(0.95); transition-duration: 0.1s; }
 
+  .clan-subtabs {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+
+  .clan-subtab-btn {
+    background: rgba(11, 34, 25, 0.72);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    color: #a7f3d0;
+    padding: 8px 16px;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    user-select: none;
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
+  }
+
+  .clan-subtab-btn:hover {
+    background: rgba(22, 163, 74, 0.35);
+    border-color: rgba(110, 231, 183, 0.7);
+    color: #ffffff;
+    transform: translateY(-1px) scale(1.04);
+    box-shadow: 0 0 14px rgba(16, 185, 129, 0.4);
+  }
+
+  .clan-subtab-btn:active {
+    transform: scale(0.95);
+    transition-duration: 0.1s;
+  }
+
+  .clan-subtab-btn.active {
+    background: linear-gradient(135deg, #10B981 0%, #16A34A 100%);
+    border-color: #a7f3d0;
+    color: #ffffff;
+    box-shadow: 0 0 18px rgba(16, 185, 129, 0.55), inset 0 1px 1px rgba(255, 255, 255, 0.35);
+  }
+
   .clans-list { display: flex; flex-direction: column; gap: 10px; }
 
   .clan-card {
@@ -785,6 +829,18 @@
     .tier-row.expanded .player-card.mobile-hidden { display: inline-flex; }
     .tier-expand-btn { display: block; }
     .retired-spacer { height: 10px; }
+    .clan-subtabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .clan-subtab-btn {
+      padding: 8px 6px;
+      font-size: 12px;
+      text-align: center;
+      backdrop-filter: none;
+    }
     .clan-card { padding: 10px 12px; border-radius: 12px; background: rgba(10, 29, 22, 0.9); backdrop-filter: none; }
     .clan-card.idle-state:hover { transform: none; }
     .clan-left { gap: 10px; }
@@ -980,7 +1036,13 @@
     ]
   };
 
+  const CLAN_SUBTABS = [
+    { key: 'alliances', label: 'Союзы' },
+    { key: 'surv1', label: '1 выж' },
+    { key: 'surv2', label: '2 выж' }
+  ];
   let currentTab = 'main';
+  let currentClanSubtab = 'alliances';
   let switchTimeout = null;
   let idleResetTimeout = null;
   const modalTriggerMap = {};
@@ -1094,6 +1156,18 @@
     }, collapseWait);
   }
 
+  function switchClanSubtab(subKey) {
+    if (subKey === currentClanSubtab) return;
+    currentClanSubtab = subKey;
+    renderContent('clans', document.querySelector('.tab-btn[data-tab="clans"]'), true);
+    const listEl = document.querySelector('.clans-list');
+    if (listEl) {
+      listEl.classList.remove('tab-animate');
+      void listEl.offsetWidth;
+      listEl.classList.add('tab-animate');
+    }
+  }
+
   function renderContent(tabKey, targetBtn = null, instant = false) {
     currentTab = tabKey;
     const container = document.getElementById('content-area');
@@ -1107,22 +1181,36 @@
     }
 
     if (tabKey === 'clans') {
-      let html = '<div class="clans-list">';
+      const subtabBar = `<div class="clan-subtabs" role="tablist">${CLAN_SUBTABS.map(st =>
+        `<button type="button" class="clan-subtab-btn${st.key === currentClanSubtab ? ' active' : ''}" onclick="switchClanSubtab('${st.key}')">${st.label}</button>`
+      ).join('')}</div>`;
+      const activeSubObj = CLAN_SUBTABS.find(st => st.key === currentClanSubtab) || CLAN_SUBTABS[0];
+
+      let html = subtabBar + '<div class="clans-list">';
       let addedSpacer = false;
-      const filteredClans = (DATA.clans || []).filter(clan =>
-        !searchQuery || clan.name.toLowerCase().includes(searchQuery) || clan.leader.toLowerCase().includes(searchQuery)
-      );
+      const filteredClans = (DATA.clans || []).filter(clan => {
+        const cat = clan.category || 'surv1';
+        if (cat !== currentClanSubtab) return false;
+        if (!searchQuery) return true;
+        return clan.name.toLowerCase().includes(searchQuery) || clan.leader.toLowerCase().includes(searchQuery);
+      });
 
       if (filteredClans.length === 0) {
-        html += `<div class="clans-empty-card anim-card">${searchQuery ? 'Кланы по запросу не найдены' : 'Список кланов IronMine пока пуст'}</div>`;
+        html += `<div class="clans-empty-card anim-card">${searchQuery ? `В разделе «${activeSubObj.label}» ничего не найдено` : `В разделе «${activeSubObj.label}» пока нет кланов`}</div>`;
       } else {
+        let activeIdx = 0;
+        let disbandedIdx = 0;
         filteredClans.forEach(clan => {
           if (clan.disbanded) {
+            disbandedIdx++;
             if (!addedSpacer) { html += '<div class="retired-spacer"></div>'; addedSpacer = true; }
-            html += `<div class="clan-card anim-card disbanded" onclick="toggleDisbandedTooltip(this)" title="распался"><div class="disbanded-tooltip">💀 распался</div><div class="clan-left"><div class="clan-rank rank-disbanded">#${clan.disbandedRank}</div><div><div class="clan-name">${escapeHtml(clan.name)} <span class="clan-skull">💀</span></div><div class="clan-leader">Лидер: ${escapeHtml(clan.leader)}</div></div></div></div>`;
+            const dRank = clan.disbandedRank || disbandedIdx;
+            html += `<div class="clan-card anim-card disbanded" onclick="toggleDisbandedTooltip(this)" title="распался"><div class="disbanded-tooltip">💀 распался</div><div class="clan-left"><div class="clan-rank rank-disbanded">#${dRank}</div><div><div class="clan-name">${escapeHtml(clan.name)} <span class="clan-skull">💀</span></div><div class="clan-leader">Лидер: ${escapeHtml(clan.leader)}</div></div></div></div>`;
           } else {
-            const rankClass = clan.rank <= 3 ? `rank-${clan.rank}` : '';
-            html += `<div class="clan-card anim-card"><div class="clan-left"><div class="clan-rank ${rankClass}">#${clan.rank}</div><div><div class="clan-name">${escapeHtml(clan.name)}</div><div class="clan-leader">Лидер: ${escapeHtml(clan.leader)}</div></div></div></div>`;
+            activeIdx++;
+            const rankNum = clan.rank || activeIdx;
+            const rankClass = rankNum <= 3 ? `rank-${rankNum}` : '';
+            html += `<div class="clan-card anim-card"><div class="clan-left"><div class="clan-rank ${rankClass}">#${rankNum}</div><div><div class="clan-name">${escapeHtml(clan.name)}</div><div class="clan-leader">Лидер: ${escapeHtml(clan.leader)}</div></div></div></div>`;
           }
         });
       }
