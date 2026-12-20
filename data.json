@@ -74,7 +74,14 @@
       "RLT2": []
     }
   },
-  "clans": [],
+  "clans": [
+    {
+      "rank": 1,
+      "name": "Svoboda",
+      "leader": "Kamus5052",
+      "disbanded": false
+    }
+  ],
   "admins": [
     {
       "role": "Владелец",
