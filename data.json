@@ -3,10 +3,17 @@
     "kitName": "Основной тир лист",
     "tiers": {
       "HT1": [
-        "kamus5052"
+        "kamus5052",
+        "far145"
       ],
-      "LT1": [],
-      "HT2": [],
+      "LT1": [
+        "keon",
+        "ferty1ll",
+        "manifold1239"
+      ],
+      "HT2": [
+        "roxtarovv"
+      ],
       "LT2": [],
       "HT3": [],
       "LT3": [],
@@ -23,7 +30,9 @@
   "mk": {
     "kitName": "МК",
     "tiers": {
-      "HT1": [],
+      "HT1": [
+        "manifold1239"
+      ],
       "LT1": [],
       "HT2": [],
       "LT2": [],
@@ -42,7 +51,9 @@
   "pe": {
     "kitName": "РЕ",
     "tiers": {
-      "HT1": [],
+      "HT1": [
+        "roxtarovv"
+      ],
       "LT1": [],
       "HT2": [],
       "LT2": [],
