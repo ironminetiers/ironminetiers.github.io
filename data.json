@@ -120,9 +120,51 @@
     },
     {
       "disbandedRank": 2,
+      "name": "anblade",
+      "leader": "iwwi",
+      "category": "surv1",
+      "disbanded": true
+    },
+    {
+      "disbandedRank": 3,
       "name": "interpol",
       "leader": "roxtarovv",
       "category": "surv1",
+      "disbanded": true
+    },
+    {
+      "rank": 1,
+      "name": "svoboda",
+      "leader": "kamus5052",
+      "category": "surv2",
+      "disbanded": false
+    },
+    {
+      "rank": 2,
+      "name": "topsword",
+      "leader": "ferty1ll",
+      "category": "surv2",
+      "disbanded": false
+    },
+    {
+      "rank": 3,
+      "name": "kikido",
+      "leader": "uyrhott_",
+      "category": "surv2",
+      "disbanded": false
+    },
+    {
+      "rank": 4,
+      "name": "OnlyFans",
+      "leader": "far145",
+      "category": "surv2",
+      "disbanded": false
+    },
+    {
+      "disbandedRank": 1,
+      "name": "anblade",
+      "leader": "iwwi",
+      "category": "surv2",
       "disbanded": true
     }
   ],
