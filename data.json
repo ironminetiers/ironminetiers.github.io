@@ -7,12 +7,13 @@
         "far145"
       ],
       "LT1": [
-        "keon",
         "ferty1ll",
         "manifold1239"
       ],
       "HT2": [
-        "roxtarovv"
+        "roxtarovv",
+        "keon",
+        "patrick"
       ],
       "LT2": [],
       "HT3": [],
@@ -33,7 +34,9 @@
       "HT1": [
         "manifold1239"
       ],
-      "LT1": [],
+      "LT1": [
+        "roxtarovv"
+      ],
       "HT2": [],
       "LT2": [],
       "HT3": [],
@@ -51,10 +54,10 @@
   "pe": {
     "kitName": "РЕ",
     "tiers": {
-      "HT1": [
-        "roxtarovv"
+      "HT1": [],
+      "LT1": [
+        "sfjaks"
       ],
-      "LT1": [],
       "HT2": [],
       "LT2": [],
       "HT3": [],
